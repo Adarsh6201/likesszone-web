@@ -27,8 +27,8 @@ export const useProducts = () => {
   const categories = useAppSelector((s) => s.products.categories);
   const orders = useAppSelector((s) => s.orders.orders);
 
-  const fetchProducts = useCallback(() => {
-    dispatch(fetchProductsThunk());
+  const fetchProducts = useCallback((options = {}) => {
+    dispatch(fetchProductsThunk(options));
   }, [dispatch]);
 
   const fetchCategories = useCallback(() => {

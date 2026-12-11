@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useProducts } from '../../hooks/useProducts';
 import { ArrowLeft } from 'lucide-react';
@@ -6,10 +6,16 @@ import ProductForm from '../../components/admin/ProductForm';
 
 const EditProduct = () => {
   const { id } = useParams();
-  const { products, categories, updateProduct } = useProducts();
+  const { products, categories, updateProduct, fetchProducts } = useProducts();
   const navigate = useNavigate();
 
   const product = products.find((p) => p.id === id);
+
+  useEffect(() => {
+    if (!product) {
+      fetchProducts({ includeInactive: true });
+    }
+  }, [product, fetchProducts]);
 
   if (!product) {
     return (

@@ -21,8 +21,42 @@ const ProductDetail = () => {
     }
   }, [products, fetchProducts]);
 
-  const product = products.find(p => String(p.id) === String(id));
+  const rawProduct = products.find(p => String(p.id) === String(id));
+  const product = rawProduct && rawProduct.isActive !== false ? rawProduct : null;
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  const [selectedVariantLabel, setSelectedVariantLabel] = useState('');
   const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    if (product && variants.length > 0) {
+      const defaultOpt = variants.find((v) => Number(v.stock) > 0) || variants[0];
+      setSelectedVariantLabel(defaultOpt.label);
+    } else {
+      setSelectedVariantLabel('');
+    }
+    setQuantity(1);
+  }, [product?.id]);
+
+  const selectedVariant = variants.length > 0
+    ? (variants.find((v) => v.label === selectedVariantLabel) || variants[0])
+    : null;
+
+  const effectiveProduct = product && selectedVariant
+    ? {
+        ...product,
+        price: selectedVariant.price,
+        originalPrice: selectedVariant.originalPrice ?? selectedVariant.price,
+        stock: selectedVariant.stock,
+        variant: selectedVariant.label,
+      }
+    : product;
+
+  const handleSelectVariant = (label) => {
+    setSelectedVariantLabel(label);
+    const nextVariant = variants.find((v) => v.label === label);
+    const maxStock = Number(nextVariant?.stock || 0);
+    setQuantity((prev) => (maxStock > 0 ? Math.min(prev, maxStock) : 1));
+  };
 
   if (!product) {
     if (!products || products.length === 0) {
@@ -48,15 +82,15 @@ const ProductDetail = () => {
   }
 
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    addToCart(effectiveProduct, quantity, selectedVariant?.label || '');
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity);
+    addToCart(effectiveProduct, quantity, selectedVariant?.label || '');
     navigate('/checkout');
   };
 
-  const relatedProducts = products.filter(p => String(p.id) !== String(product.id)).slice(0, 6);
+  const relatedProducts = products.filter(p => p.isActive !== false && String(p.id) !== String(product.id)).slice(0, 6);
 
   const youtubeVideoId = getYouTubeVideoId(product.videoUrl);
   const youtubeEmbedUrl = getYouTubeEmbedUrl(product.videoUrl);
@@ -78,11 +112,16 @@ const ProductDetail = () => {
         />
 
         {/* --- Middle Column: Product Details & Features --- */}
-        <ProductInfoSection product={product} />
+        <ProductInfoSection 
+          product={effectiveProduct}
+          variants={variants}
+          selectedVariant={selectedVariant}
+          onSelectVariant={handleSelectVariant}
+        />
 
         {/* --- Right Column: Buy Box --- */}
         <ProductBuyBox 
-          product={product}
+          product={effectiveProduct}
           quantity={quantity}
           onQuantityChange={setQuantity}
           onAddToCart={handleAddToCart}

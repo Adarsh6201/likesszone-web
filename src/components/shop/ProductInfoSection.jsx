@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Star, ChevronDown, ChevronUp } from 'lucide-react';
 
-const ProductInfoSection = ({ product }) => {
+const ProductInfoSection = ({ product, variants = [], selectedVariant = null, onSelectVariant }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const discountAmount = product.originalPrice ? product.originalPrice - product.price : 0;
   const discountPercent = product.originalPrice ? Math.round((discountAmount / product.originalPrice) * 100) : 0;
@@ -62,6 +62,65 @@ const ProductInfoSection = ({ product }) => {
         </div>
         <p className="text-[10px] text-slate-400">Prices include import fees deposit & taxes.</p>
       </div>
+
+      {/* Cable Length / Variant Options & Per-Option Stock */}
+      {variants.length > 0 && (
+        <div className="space-y-2.5 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wide">
+              Length / Option: <span className="text-[#bd1f35] dark:text-[#f17081]">{selectedVariant?.label}</span>
+            </span>
+            {selectedVariant && (
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                selectedVariant.stock > 0
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/50'
+                  : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-800/50'
+              }`}>
+                {selectedVariant.stock > 0 ? `${selectedVariant.stock} in stock` : 'Out of stock'}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
+            {variants.map((v) => {
+              const isSelected = selectedVariant?.label === v.label;
+              const outOfStock = Number(v.stock) <= 0;
+              return (
+                <button
+                  key={v.label}
+                  type="button"
+                  onClick={() => onSelectVariant && onSelectVariant(v.label)}
+                  className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-[#bd1f35] bg-[#fef2f3] dark:bg-[#bd1f35]/15 ring-2 ring-[#bd1f35]/25 shadow-xs'
+                      : outOfStock
+                      ? 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 opacity-60 hover:opacity-90'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/40 hover:border-[#bd1f35]/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between w-full gap-1">
+                    <span className={`text-xs font-extrabold ${isSelected ? 'text-[#8a0025] dark:text-white' : 'text-slate-900 dark:text-white'}`}>
+                      {v.label}
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      ₹{Number(v.price || 0)}
+                    </span>
+                  </div>
+                  <span className={`text-[10px] font-semibold mt-0.5 ${
+                    outOfStock
+                      ? 'text-red-500'
+                      : v.stock < 10
+                      ? 'text-amber-600 dark:text-amber-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
+                  }`}>
+                    {outOfStock ? 'Out of stock' : `Stock: ${v.stock}`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* "About this item" bullet items */}
       {features.length > 0 && (

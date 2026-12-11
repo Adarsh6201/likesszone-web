@@ -142,7 +142,8 @@ const Checkout = () => {
       customerName,
       customerEmail,
       items: cart.map(item => ({
-        productId: item.id,
+        productId: item.productId || item.id,
+        variant: item.variant || '',
         name: item.name,
         quantity: item.quantity,
         price: item.price,
@@ -236,7 +237,8 @@ const Checkout = () => {
                     customerName,
                     customerEmail,
                     items: cart.map(item => ({
-                      productId: item.id,
+                      productId: item.productId || item.id,
+                      variant: item.variant || '',
                       name: item.name,
                       quantity: item.quantity,
                       price: item.price,

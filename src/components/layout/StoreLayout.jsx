@@ -575,6 +575,11 @@ const StoreLayout = ({ children }) => {
                                 ₹{(Number(item?.price || 0) * (item?.quantity || 1)).toFixed(2)}
                               </p>
                             </div>
+                            {item?.variant && (
+                              <span className="inline-block mt-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                Option: {item.variant}
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center justify-between text-xs">
                             <div className="flex items-center border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800">

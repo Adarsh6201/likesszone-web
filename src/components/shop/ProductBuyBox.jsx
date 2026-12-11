@@ -16,6 +16,11 @@ const ProductBuyBox = ({ product, quantity, onQuantityChange, onAddToCart, onBuy
         
         {/* Price indicator */}
         <div className="space-y-1">
+          {product.variant && (
+            <span className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#fef2f3] text-[#8a0025] dark:bg-[#bd1f35]/20 dark:text-[#f7a3ad] border border-[#fbcacf] dark:border-[#8a0025]/40 mb-1">
+              Selected: {product.variant}
+            </span>
+          )}
           <div className="text-2xl font-black text-slate-950 dark:text-white">
             ₹{Number(product.price || 0).toFixed(2)}
           </div>
@@ -48,15 +53,17 @@ const ProductBuyBox = ({ product, quantity, onQuantityChange, onAddToCart, onBuy
           {product.stock > 0 ? (
             product.stock < 10 ? (
               <span className="text-red-600 font-bold">
-                Only {product.stock} left in stock - order soon.
+                Only {product.stock} left in stock{product.variant ? ` (${product.variant})` : ''} - order soon.
               </span>
             ) : (
               <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                In Stock
+                In Stock ({product.stock} available{product.variant ? ` for ${product.variant}` : ''})
               </span>
             )
           ) : (
-            <span className="text-red-600 font-bold">Temporarily Out of Stock</span>
+            <span className="text-red-600 font-bold">
+              Temporarily Out of Stock{product.variant ? ` (${product.variant})` : ''}
+            </span>
           )}
         </div>
 

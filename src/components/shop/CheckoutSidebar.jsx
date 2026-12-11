@@ -57,7 +57,10 @@ const CheckoutSidebar = ({ cart = [], cartTotal, loading = false }) => {
         {cart.map((item) => (
           <div key={item.id} className="flex justify-between items-center text-xs py-2">
             <div className="truncate max-w-[150px]">
-              <span className="font-semibold text-slate-800 dark:text-slate-200">{item.name}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                {item.name}
+                {item.variant ? ` (${item.variant})` : ''}
+              </span>
               <p className="text-[10px] text-slate-400">Qty: {item.quantity}</p>
             </div>
             <span className="font-semibold">₹{(item.price * item.quantity).toFixed(2)}</span>

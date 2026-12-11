@@ -31,7 +31,14 @@ const CartList = ({ cart = [], onUpdateQuantity, onRemove, onClear }) => {
               <div className="flex justify-between items-start">
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white">{item.name}</h3>
-                  <p className="text-xs text-slate-400 capitalize mt-1">{(item.category || item.categorySlug || 'Category').replace(/-/g, ' ')}</p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    {item.variant && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        Length: {item.variant}
+                      </span>
+                    )}
+                    <p className="text-xs text-slate-400 capitalize">{(item.category || item.categorySlug || 'Category').replace(/-/g, ' ')}</p>
+                  </div>
                 </div>
                 <span className="text-base font-extrabold text-slate-900 dark:text-indigo-400">
                   ₹{(Number(item.price || 0) * (item.quantity || 1)).toFixed(2)}

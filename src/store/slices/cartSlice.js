@@ -42,6 +42,7 @@ const normaliseServerCart = (data) => {
   const items = data.items.map((item) => ({
     id: item.id,
     productId: item.productId,
+    variant: item.variant || '',
     name: item.name,
     price: item.price,
     originalPrice: item.originalPrice,
@@ -68,9 +69,9 @@ export const fetchCartThunk = createAsyncThunk(
 
 export const addToCartThunk = createAsyncThunk(
   'cart/add',
-  async ({ productId, quantity = 1 }, { rejectWithValue }) => {
+  async ({ productId, quantity = 1, variant = '' }, { rejectWithValue }) => {
     try {
-      const res = await addToCartAPI(productId, quantity);
+      const res = await addToCartAPI(productId, quantity, variant);
       if (res?.status === 'success') return normaliseServerCart(res.data);
       return rejectWithValue('Failed to add to cart');
     } catch (err) { return rejectWithValue(err.message); }
@@ -117,7 +118,7 @@ export const mergeGuestCartThunk = createAsyncThunk(
     if (guestItems.length > 0) {
       for (const item of guestItems) {
         try {
-          await addToCartAPI(item.productId, item.quantity);
+          await addToCartAPI(item.productId, item.quantity, item.variant || '');
         } catch { /* skip failed items */ }
       }
       clearGuestCartStorage();
@@ -155,15 +156,20 @@ const cartSlice = createSlice({
     },
     // ── Guest cart actions ──────────────────────────────────────────────────
     guestAddItem(state, action) {
-      const { product, quantity } = action.payload;
-      const existing = state.items.find((i) => i.productId === product.id);
+      const { product, quantity, variant = '' } = action.payload;
+      const selectedVariant = variant || product.variant || '';
+      const existing = state.items.find(
+        (i) => i.productId === product.id && (i.variant || '') === selectedVariant
+      );
       if (existing) {
         existing.quantity += quantity;
         existing.subtotal = parseFloat((existing.price * existing.quantity).toFixed(2));
       } else {
+        const guestItemId = selectedVariant ? `${product.id}__${selectedVariant}` : product.id;
         state.items.push({
-          id: product.id,        // guest: use productId as stable id
+          id: guestItemId,
           productId: product.id,
+          variant: selectedVariant,
           name: product.name,
           price: product.price,
           originalPrice: product.originalPrice ?? product.price,

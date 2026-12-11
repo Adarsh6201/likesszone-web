@@ -35,7 +35,10 @@ const OrderItemsInvoice = ({ items = [], products = [], order = null }) => {
                   <img src={thumb} alt="" className="max-h-full max-w-full object-contain" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{item.name}</p>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
+                    {item.name}
+                    {item.variant ? ` (${item.variant})` : ''}
+                  </p>
                   <p className="text-[10px] text-slate-400">Qty: {item.quantity || 1} x ₹{Number(item.price || 0).toFixed(2)}</p>
                 </div>
               </div>

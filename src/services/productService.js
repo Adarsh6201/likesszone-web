@@ -3,8 +3,9 @@ import { request } from './api';
 /**
  * Fetch all products from the backend
  */
-export const getProductsAPI = async () => {
-  return request('/products', {
+export const getProductsAPI = async (options = {}) => {
+  const query = options?.includeInactive ? '?includeInactive=true' : '';
+  return request(`/products${query}`, {
     method: 'GET',
   });
 };

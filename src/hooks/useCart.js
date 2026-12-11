@@ -23,14 +23,31 @@ export const useCart = () => {
   const isCartOpen = useAppSelector((s) => s.ui.isCartOpen);
   const user = useAppSelector((s) => s.auth.user);
 
-  const addToCart = useCallback(async (product, quantity = 1) => {
+  const addToCart = useCallback(async (product, quantity = 1, variant = '') => {
+    const variants = Array.isArray(product?.variants) ? product.variants : [];
+    const selectedVariantObj = variant
+      ? variants.find((v) => v.label === variant)
+      : (variants.find((v) => Number(v.stock) > 0) || variants[0]);
+    const effectiveVariant = variant || product.variant || selectedVariantObj?.label || '';
+    const effectiveProduct = selectedVariantObj
+      ? {
+          ...product,
+          variant: effectiveVariant,
+          price: selectedVariantObj.price,
+          originalPrice: selectedVariantObj.originalPrice ?? selectedVariantObj.price,
+          stock: selectedVariantObj.stock,
+        }
+      : { ...product, variant: effectiveVariant };
+
     if (user) {
-      const result = await dispatch(addToCartThunk({ productId: product.id, quantity }));
+      const result = await dispatch(
+        addToCartThunk({ productId: product.id, quantity, variant: effectiveVariant })
+      );
       if (addToCartThunk.rejected.match(result)) {
         alert(result.payload || 'Failed to add item to cart');
       }
     } else {
-      dispatch(guestAddItem({ product, quantity }));
+      dispatch(guestAddItem({ product: effectiveProduct, quantity, variant: effectiveVariant }));
     }
     dispatch(openCart());
   }, [dispatch, user]);

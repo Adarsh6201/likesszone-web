@@ -16,9 +16,9 @@ import {
 
 export const fetchProductsThunk = createAsyncThunk(
   'products/fetchAll',
-  async (_, { rejectWithValue }) => {
+  async (options = {}, { rejectWithValue }) => {
     try {
-      const res = await getProductsAPI();
+      const res = await getProductsAPI(options);
       if (res?.status === 'success') return res.data;
       return rejectWithValue('Failed to fetch products');
     } catch (err) { return rejectWithValue(err.message); }

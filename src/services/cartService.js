@@ -14,10 +14,10 @@ export const getCartAPI = async () => {
  * @param {string} productId - Product ID to add
  * @param {number} quantity - How many to add (default 1)
  */
-export const addToCartAPI = async (productId, quantity = 1) => {
+export const addToCartAPI = async (productId, quantity = 1, variant = '') => {
   return request('/cart', {
     method: 'POST',
-    body: { productId, quantity },
+    body: { productId, quantity, variant },
   });
 };
 

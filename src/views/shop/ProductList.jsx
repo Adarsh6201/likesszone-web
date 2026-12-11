@@ -22,7 +22,7 @@ const ProductList = () => {
   }, [fetchProducts, fetchCategories]);
 
   useEffect(() => {
-    let result = products || [];
+    let result = (products || []).filter((p) => p && p.isActive !== false);
 
     if (categoryFilter !== 'all') {
       const catLower = categoryFilter.toLowerCase();

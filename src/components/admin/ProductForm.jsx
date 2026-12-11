@@ -13,10 +13,12 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [featured, setFeatured] = useState(false);
+  const [isActive, setIsActive] = useState(true);
   const [imagesList, setImagesList] = useState([]);
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [featuresList, setFeaturesList] = useState(['']);
+  const [variantsList, setVariantsList] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
 
   // Prepopulate form fields once product is loaded
@@ -29,6 +31,7 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
       setCategory(initialProduct.category || categories?.[0]?.slug || 'computer-accessories-and-components');
       setDescription(initialProduct.description || '');
       setFeatured(!!initialProduct.featured);
+      setIsActive(initialProduct.isActive !== false);
       setVideoUrl(initialProduct.videoUrl || '');
 
       // Parse images list safely
@@ -49,10 +52,22 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
       setImagesList(initialImgs);
 
       setFeaturesList(initialProduct.features && initialProduct.features.length > 0 ? initialProduct.features : ['']);
+      setVariantsList(
+        Array.isArray(initialProduct.variants)
+          ? initialProduct.variants.map((v) => ({
+              label: v.label || '',
+              originalPrice: v.originalPrice !== undefined ? String(v.originalPrice) : String(v.price || ''),
+              price: v.price !== undefined ? String(v.price) : '',
+              stock: v.stock !== undefined ? String(v.stock) : '0',
+            }))
+          : []
+      );
     } else {
       setCategory(categories?.[0]?.slug || 'computer-accessories-and-components');
       setFeatured(false);
+      setIsActive(true);
       setVideoUrl('');
+      setVariantsList([]);
     }
   }, [initialProduct, categories]);
 
@@ -159,15 +174,59 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
     setFeaturesList((prev) => prev.filter((_, i) => i !== index));
   };
 
+  // Variant / Option helpers
+  const handleAddVariantRow = () => {
+    setVariantsList((prev) => [...prev, { label: '', originalPrice: originalPrice || '', price: price || '', stock: '10' }]);
+  };
+
+  const handleAddMeterPreset = () => {
+    const baseSell = parseFloat(price) || 199;
+    const baseMrp = parseFloat(originalPrice) || Math.round(baseSell * 1.4);
+    const meters = [5, 10, 15, 20, 25, 30];
+    setVariantsList(
+      meters.map((m, idx) => ({
+        label: `${m}m`,
+        originalPrice: String(Math.round(baseMrp * (1 + idx * 0.4))),
+        price: String(Math.round(baseSell * (1 + idx * 0.4))),
+        stock: '15',
+      }))
+    );
+  };
+
+  const handleVariantChange = (index, field, value) => {
+    setVariantsList((prev) => prev.map((v, i) => (i === index ? { ...v, [field]: value } : v)));
+  };
+
+  const handleRemoveVariantRow = (index) => {
+    setVariantsList((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     // Filter out empty features
     const cleanedFeatures = featuresList.map((feat) => feat.trim()).filter(Boolean);
+    const cleanedVariants = variantsList
+      .filter((v) => v.label && v.label.trim())
+      .map((v) => {
+        const p = Math.max(0, parseFloat(v.price) || 0);
+        const mrp = Math.max(p, parseFloat(v.originalPrice) || p);
+        const st = Math.max(0, parseInt(v.stock, 10) || 0);
+        return {
+          label: v.label.trim(),
+          price: p,
+          originalPrice: mrp,
+          stock: st,
+        };
+      });
 
     // Fallback if no images are present
     const defaultImage = imagesList[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80';
+
+    const totalVariantStock = cleanedVariants.length > 0
+      ? cleanedVariants.reduce((sum, v) => sum + v.stock, 0)
+      : (parseInt(stock) || 0);
 
     const productPayload = {
       name: name.trim(),
@@ -178,8 +237,10 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
       image: defaultImage,
       images: imagesList.length > 0 ? imagesList : [defaultImage],
       features: cleanedFeatures,
-      stock: parseInt(stock) || 0,
+      variants: cleanedVariants,
+      stock: totalVariantStock,
       featured,
+      isActive,
       videoUrl: videoUrl.trim() || '',
     };
 
@@ -286,19 +347,34 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
           />
         </div>
 
-        {/* Featured Toggle */}
-        <div className="flex items-center gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-          <input
-            type="checkbox"
-            id="featured"
-            checked={featured}
-            onChange={(e) => setFeatured(e.target.checked)}
-            className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
-          />
-          <label htmlFor="featured" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4 text-amber-500" />
-            Mark as Featured Exclusive Product (Displays in "Featured Exclusives" section on Home Page)
-          </label>
+        {/* Featured & Store Visibility Toggles */}
+        <div className="flex flex-wrap items-center gap-6 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="featured"
+              checked={featured}
+              onChange={(e) => setFeatured(e.target.checked)}
+              className="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer"
+            />
+            <label htmlFor="featured" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer flex items-center gap-1.5">
+              <Sparkles className="h-4 w-4 text-amber-500" />
+              Mark as Featured Exclusive Product
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="isActive"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer"
+            />
+            <label htmlFor="isActive" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+              Enabled (Visible to Customers in Shop)
+            </label>
+          </div>
         </div>
       </div>
 
@@ -570,6 +646,90 @@ const ProductForm = ({ categories = [], initialProduct = null, onSubmit, submitL
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Length / Option Variants (Per-Option Price & Stock) */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <ListPlus className="h-4 w-4 text-indigo-500" />
+              5. Length / Variant Options & Stock (Optional)
+            </h3>
+            <p className="text-[11px] text-slate-400">Add meter/size options (e.g. 5m, 10m, 15m, 20m, 25m, 30m) with individual price & stock.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleAddMeterPreset}
+              className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              + 5m–30m Preset
+            </button>
+            <button
+              type="button"
+              onClick={handleAddVariantRow}
+              className="flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Option
+            </button>
+          </div>
+        </div>
+
+        {variantsList.length === 0 ? (
+          <p className="text-xs text-slate-400 italic">No length/size variants added. Single base price and stock will be used.</p>
+        ) : (
+          <div className="space-y-2.5">
+            <div className="hidden sm:grid sm:grid-cols-12 gap-2 text-[11px] font-bold text-slate-500 px-1">
+              <span className="col-span-3">Option Label (e.g. 5m)</span>
+              <span className="col-span-3">MRP (₹)</span>
+              <span className="col-span-3">Selling Price (₹)</span>
+              <span className="col-span-2">Stock</span>
+              <span className="col-span-1 text-center">Del</span>
+            </div>
+            {variantsList.map((v, idx) => (
+              <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center bg-slate-50 dark:bg-slate-800/40 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+                <input
+                  type="text"
+                  placeholder="e.g. 5m"
+                  value={v.label}
+                  onChange={(e) => handleVariantChange(idx, 'label', e.target.value)}
+                  className="sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="MRP ₹"
+                  value={v.originalPrice}
+                  onChange={(e) => handleVariantChange(idx, 'originalPrice', e.target.value)}
+                  className="sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  placeholder="Price ₹"
+                  value={v.price}
+                  onChange={(e) => handleVariantChange(idx, 'price', e.target.value)}
+                  className="sm:col-span-3 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <input
+                  type="number"
+                  placeholder="Stock"
+                  value={v.stock}
+                  onChange={(e) => handleVariantChange(idx, 'stock', e.target.value)}
+                  className="sm:col-span-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveVariantRow(idx)}
+                  className="sm:col-span-1 p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 flex justify-center cursor-pointer"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Footer Actions */}

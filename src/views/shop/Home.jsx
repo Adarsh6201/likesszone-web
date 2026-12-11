@@ -55,7 +55,7 @@ const Home = () => {
     setTimeout(() => setCopiedCode(null), 2500);
   };
 
-  const productList = Array.isArray(products) ? products : [];
+  const productList = (Array.isArray(products) ? products : []).filter((p) => p && p.isActive !== false);
   const categoryList = Array.isArray(categories) ? categories : [];
 
   // Sorted categories A-Z

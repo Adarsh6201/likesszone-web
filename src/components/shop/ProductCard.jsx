@@ -92,6 +92,23 @@ const ProductCard = ({ product, onAddToCart, showDesc = false, btnLabel = 'Add' 
             </Link>
           </h3>
 
+          {Array.isArray(product.variants) && product.variants.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1.5">
+              {product.variants.slice(0, 6).map((v) => (
+                <span
+                  key={v.label}
+                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                    Number(v.stock) > 0
+                      ? 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      : 'bg-slate-50 dark:bg-slate-900 text-slate-400 border-slate-100 dark:border-slate-800 line-through'
+                  }`}
+                >
+                  {v.label}
+                </span>
+              ))}
+            </div>
+          )}
+
           {/* Rating */}
           <div className="flex items-center gap-1 mt-1.5 text-[11px] text-amber-500 font-semibold">
             <Star className="h-3 w-3 fill-current" />
